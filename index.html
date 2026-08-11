@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa Vivo — seu mapa no calendário</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{
+  --vinho:#4A1220; --noite:#2A0E17; --papel:#F4EDE2; --papel2:#EAE0D1;
+  --tinta:#241A18; --tinta2:#6B5B52; --ouro:#B08542; --pessego:#F6DCC9;
+  --linha:#D8CBB8;
+  --a1:#8C5A3C; --a2:#6E7A8C; --a3:#A8763C; --a4:#5F6B52; --a5:#8A5670;
+  --a6:#A24E58; --a7:#4F5F72; --a8:#3F6B5A; --a9:#7A5A8C; --a11:#5A4E8C; --a22:#6B5230;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--papel); color:var(--tinta);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  line-height:1.55; -webkit-font-smoothing:antialiased;
+}
+.serif{font-family:Georgia,"Iowan Old Style","Times New Roman",serif}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px 90px}
+
+/* ---------- topo ---------- */
+header.hero{
+  background:linear-gradient(165deg,var(--vinho) 0%,var(--noite) 100%);
+  color:var(--papel); padding:52px 18px 46px; text-align:center; position:relative; overflow:hidden;
+}
+header.hero .lua{
+  position:absolute; width:190px;height:190px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#C77A56,#7A2A2E 70%,transparent 71%);
+  opacity:.30; top:-60px; left:-50px; pointer-events:none;
+}
+header.hero .lua.b{background:radial-gradient(circle at 60% 40%,#E8C06A,#9A7326 70%,transparent 71%);
+  width:130px;height:130px;top:auto;bottom:-55px;left:auto;right:-35px;opacity:.22}
+.hero h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,6vw,46px);letter-spacing:.5px;position:relative}
+.hero p{margin-top:10px;font-size:15px;opacity:.85;max-width:520px;margin-left:auto;margin-right:auto;position:relative}
+
+/* ---------- upload ---------- */
+.card{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:22px;margin-top:-30px;position:relative;box-shadow:0 14px 34px rgba(74,18,32,.10)}
+.drop{border:2px dashed var(--linha);border-radius:12px;padding:34px 18px;text-align:center;cursor:pointer;transition:.18s;background:var(--papel)}
+.drop:hover,.drop.on{border-color:var(--ouro);background:#fff}
+.drop b{font-size:17px;display:block;margin-bottom:6px}
+.drop small{color:var(--tinta2);font-size:13px;display:block}
+.btn{background:var(--vinho);color:var(--papel);border:0;border-radius:9px;padding:13px 24px;
+  font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn:hover{background:var(--noite)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sec{background:transparent;color:var(--vinho);border:1.5px solid var(--vinho)}
+.btn.sec:hover{background:var(--pessego)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.status{margin-top:14px;font-size:14px;color:var(--tinta2);min-height:20px}
+.bar{height:7px;background:var(--papel2);border-radius:99px;overflow:hidden;margin-top:12px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--ouro);transition:width .3s}
+.erro{color:#9A2B2B;font-size:14px;margin-top:10px}
+
+/* ---------- conferência ---------- */
+.conf{display:none;margin-top:20px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+label.f{display:block;font-size:12px;text-transform:uppercase;letter-spacing:1.3px;color:var(--tinta2);margin-bottom:5px}
+input.f,textarea.f{width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:8px;
+  font-size:15px;font-family:inherit;background:#fff;color:var(--tinta)}
+textarea.f{min-height:70px;resize:vertical}
+.aviso{background:var(--pessego);border-left:4px solid var(--ouro);padding:12px 14px;border-radius:0 8px 8px 0;font-size:14px;margin-top:14px}
+
+/* ---------- perfil ---------- */
+.perfil{display:none;margin-top:26px}
+.eyebrow{font-size:11px;letter-spacing:2.6px;text-transform:uppercase;color:var(--ouro);margin-bottom:8px}
+h2.sec{font-family:Georgia,serif;font-weight:400;font-size:26px;margin-bottom:14px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{background:#fff;border:1px solid var(--linha);border-radius:99px;padding:6px 14px;font-size:13px}
+.pill b{color:var(--vinho)}
+.bloco{background:#fff;border:1px solid var(--linha);border-radius:12px;padding:18px;margin-top:14px}
+.bloco h3{font-family:Georgia,serif;font-weight:400;font-size:19px;margin-bottom:6px}
+.bloco p{font-size:14.5px;color:#3B302B}
+
+/* ---------- calendário ---------- */
+.cal{display:none;margin-top:30px}
+.mes{margin-top:26px}
+.mes-cab{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--linha);padding-bottom:8px;margin-bottom:12px}
+.mes-cab h3{font-family:Georgia,serif;font-weight:400;font-size:22px}
+.mes-cab .mp{font-size:13px;color:var(--tinta2)}
+.mes-cab .mp b{color:var(--vinho);font-size:15px}
+.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dow{font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--tinta2);text-align:center;padding-bottom:4px}
+.dia{aspect-ratio:1;border:1px solid var(--linha);border-radius:8px;background:#fff;padding:4px;
+  display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transition:.14s;min-height:52px}
+.dia:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.09)}
+.dia.vazio{border:0;background:transparent;cursor:default}
+.dia.vazio:hover{transform:none;box-shadow:none}
+.dia .n{font-size:11px;color:var(--tinta2);font-weight:600}
+.dia .dp{font-family:Georgia,serif;font-size:19px;line-height:1;text-align:right}
+.dia.fav{background:var(--pessego);border-color:var(--ouro)}
+.dia.hoje{outline:2px solid var(--vinho);outline-offset:1px}
+
+/* ---------- painel do dia ---------- */
+.painel{position:fixed;inset:0;background:rgba(42,14,23,.55);display:none;align-items:flex-end;justify-content:center;z-index:60}
+.painel.on{display:flex}
+.painel-in{background:var(--papel);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:24px 22px 34px;max-height:86vh;overflow:auto}
+@media(min-width:640px){.painel{align-items:center}.painel-in{border-radius:16px}}
+.painel-in .data{font-size:13px;color:var(--tinta2);text-transform:uppercase;letter-spacing:1.6px}
+.painel-in h3{font-family:Georgia,serif;font-weight:400;font-size:30px;margin:4px 0 2px}
+.tag{display:inline-block;font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:#fff;padding:4px 11px;border-radius:99px;margin-top:6px}
+.leitura{margin-top:16px;font-size:15px;background:#fff;border:1px solid var(--linha);border-radius:10px;padding:14px}
+.fe{margin-top:12px}
+.fe .t{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--ouro);margin-bottom:3px}
+.fe p{font-size:14.5px}
+.fechar{margin-top:20px;width:100%}
+
+footer{text-align:center;font-size:12.5px;color:var(--tinta2);padding:26px 18px 40px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="lua"></div><div class="lua b"></div>
+  <h1>Mapa Vivo</h1>
+  <p>Envie o PDF do seu Estudo Numerológico Pessoal. Eu leio o mapa — em texto ou em imagem — e transformo em calendário para o seu telefone.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- ETAPA 1 -->
+  <section class="card" id="cardUp">
+    <div class="drop" id="drop" tabindex="0" role="button">
+      <b>Anexe o seu mapa em PDF</b>
+      <small>Toque para escolher o arquivo, ou arraste até aqui</small>
+      <small style="margin-top:8px">Mapas com texto são lidos na hora. Mapas em imagem levam alguns minutos.</small>
+    </div>
+    <input type="file" id="file" accept="application/pdf" hidden>
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+    <div class="status" id="status"></div>
+    <div class="erro" id="erro"></div>
+  </section>
+
+  <!-- ETAPA 2 -->
+  <section class="card conf" id="conf">
+    <div class="eyebrow">Confira antes de gerar</div>
+    <h2 class="sec">O que eu li no seu mapa</h2>
+    <p style="font-size:14.5px;color:var(--tinta2);margin-bottom:16px">
+      Tudo abaixo saiu do seu PDF. Corrija o que estiver diferente do documento e siga.</p>
+
+    <div class="grid2">
+      <div><label class="f">Nome</label><input class="f" id="iNome" placeholder="Como está no mapa"></div>
+      <div><label class="f">Data de nascimento</label><input class="f" id="iNasc" placeholder="DD/MM/AAAA"></div>
+    </div>
+    <div style="margin-top:14px">
+      <label class="f">Dias favoráveis de cada mês</label>
+      <input class="f" id="iFav" placeholder="Os números da página “Dias favoráveis do mês”">
+    </div>
+    <div style="margin-top:14px">
+      <label class="f">Meses pessoais lidos</label>
+      <textarea class="f" id="iMeses" placeholder="Um por linha: MÊS/ANO = número"></textarea>
+    </div>
+
+    <div class="aviso" id="avisoConf"></div>
+
+    <div class="row">
+      <button class="btn" id="btnGerar">Gerar meu calendário</button>
+      <button class="btn sec" id="btnOutro">Enviar outro PDF</button>
+    </div>
+  </section>
+
+  <!-- ETAPA 3 -->
+  <section class="perfil" id="perfil">
+    <div class="eyebrow">Seu mapa</div>
+    <h2 class="sec" id="pNome"></h2>
+    <div class="pills" id="pPills"></div>
+    <div id="pBlocos"></div>
+  </section>
+
+  <section class="cal" id="cal">
+    <div class="eyebrow" style="margin-top:34px">Seu calendário</div>
+    <h2 class="sec" id="calTit"></h2>
+    <p style="font-size:14.5px;color:var(--tinta2)">
+      Toque em qualquer dia para ler o que o mapa diz sobre ele.
+      Os dias em destaque são os favoráveis indicados no seu mapa.</p>
+    <div class="row">
+      <button class="btn" id="btnIcs">Enviar para o calendário do telefone</button>
+      <button class="btn sec" id="btnFav">Só os dias favoráveis</button>
+    </div>
+    <div id="meses"></div>
+  </section>
+
+</div>
+
+<div class="painel" id="painel">
+  <div class="painel-in">
+    <div class="data" id="pxData"></div>
+    <h3 id="pxTit"></h3>
+    <span class="tag" id="pxTag"></span>
+    <div class="leitura" id="pxLeitura"></div>
+    <div class="fe" id="pxFazerBox"><div class="t">Bom para</div><p id="pxFazer"></p></div>
+    <div class="fe" id="pxEvitarBox"><div class="t">O mapa pede evitar</div><p id="pxEvitar"></p></div>
+    <button class="btn fechar" id="pxFechar">Fechar</button>
+  </div>
+</div>
+
+<footer>
+  Mapa Vivo lê o Estudo Numerológico Pessoal e organiza no calendário.<br>
+  Nenhum número é recalculado: o conteúdo é o do seu mapa.
+</footer>
+
+<script>
+/* =======================================================================
+   MAPA VIVO
+   Lê o PDF do Estudo Numerológico Pessoal (texto ou imagem/OCR),
+   monta o calendário e exporta .ics. Não recalcula o mapa.
+   Único cálculo: Dia Pessoal = Mês Pessoal + Dia Vigente (fórmula do mapa).
+   ======================================================================= */
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const $ = id => document.getElementById(id);
+const MESES = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO",
+               "JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
+const MESES_CURTO = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const MESES_PT = ["janeiro","fevereiro","março","abril","maio","junho",
+                  "julho","agosto","setembro","outubro","novembro","dezembro"];
+const DOW = ["dom","seg","ter","qua","qui","sex","sáb"];
+
+/* Áreas de cada Dia Pessoal — nomes derivados do texto do mapa */
+const AREA = {
+  1:{n:"Iniciativa",  c:"var(--a1)"},
+  2:{n:"Parcerias",   c:"var(--a2)"},
+  3:{n:"Expressão",   c:"var(--a3)"},
+  4:{n:"Trabalho",    c:"var(--a4)"},
+  5:{n:"Movimento",   c:"var(--a5)"},
+  6:{n:"Amor e família", c:"var(--a6)"},
+  7:{n:"Recolhimento",c:"var(--a7)"},
+  8:{n:"Finanças",    c:"var(--a8)"},
+  9:{n:"Finalizações",c:"var(--a9)"},
+  11:{n:"Intuição",   c:"var(--a11)"},
+  22:{n:"Realização", c:"var(--a22)"}
+};
+
+/* Resumo de "bom para" / "evitar" — extraído do texto do mapa.
+   Usado no calendário; o texto integral do PDF aparece no painel do dia. */
+const RESUMO = {
+  1:{f:"Começar algo novo, marcar encontros, fazer transações, agir com iniciativa.",
+     e:"Depender da opinião dos outros."},
+  2:{f:"Fazer associações, firmar contratos, cooperar, ouvir conselhos.",
+     e:"Pressa — espere o momento certo para falar ou agir."},
+  3:{f:"Expressar-se, criar, cultivar contatos sociais, expor ideias com clareza.",
+     e:"Rodeios."},
+  4:{f:"Trabalho sério, negociar, compra e venda, estruturar a vida material.",
+     e:"Imprudência."},
+  5:{f:"Renovar, fazer contatos, publicidade, viajar, mudar o que precisa mudar.",
+     e:""},
+  6:{f:"Amor, família, relações de grupo, transações imobiliárias, servir.",
+     e:"Viajar; começar o que não pode ser acabado."},
+  7:{f:"Repouso, meditação, sair com a família, autoconhecimento, assuntos estratégicos.",
+     e:"Arriscar fazer piadas."},
+  8:{f:"Assuntos financeiros, abrir empresa, falar de planos e projetos.",
+     e:""},
+  9:{f:"Finalizar, doar, trabalho voluntário, estudar, falar em público, aconselhar.",
+     e:"Começar novos projetos."},
+  11:{f:"Confiar na intuição, viajar, cultivar amizades, escrever, perdoar, meditar.",
+     e:"Deixar-se levar por conselhos de outras pessoas."},
+  22:{f:"Ser altruísta, ouvir as pessoas, praticar a equidade e a justiça.",
+     e:""}
+};
+
+let MAPA = null;   // dados lidos do PDF
+let DIAS = [];     // dias do calendário
+
+/* ------------------------------------------------------------------ */
+/* 1. LEITURA DO PDF                                                   */
+/*    Texto selecionável -> lê direto.                                  */
+/*    PDF em imagem       -> a IA olha as páginas e lê o que está lá.   */
+/* ------------------------------------------------------------------ */
+function setStatus(t){ $("status").textContent = t || ""; }
+function setErro(t){ $("erro").textContent = t || ""; }
+function prog(p){ const b=$("bar"); b.style.display = p==null?"none":"block";
+  if(p!=null) $("barFill").style.width = Math.round(p*100)+"%"; }
+
+let PDF_DOC = null;
+
+async function lerPDF(file){
+  setErro(""); setStatus("Abrindo o arquivo…"); prog(0.02);
+  const buf = await file.arrayBuffer();
+  PDF_DOC = await pdfjsLib.getDocument({data:buf}).promise;
+  const total = PDF_DOC.numPages;
+
+  let texto = "";
+  for(let i=1;i<=total;i++){
+    const tc = await (await PDF_DOC.getPage(i)).getTextContent();
+    texto += tc.items.map(t=>t.str).join(" ") + "\n";
+    prog(0.02 + i/total*0.10);
+  }
+
+  if(texto.replace(/\s/g,"").length > 400){
+    setStatus("Mapa lido.");
+    return {tipo:"texto", texto};
+  }
+
+  /* Sem camada de texto: o mapa é imagem. A IA olha página por página. */
+  setStatus("Este mapa está em imagem. Vou olhar as páginas e ler o que está escrito.");
+  const dados = await lerComIA(PDF_DOC, total);
+  return {tipo:"ia", dados};
+}
+
+/* Converte uma página em imagem para a IA olhar */
+async function paginaEmImagem(pdf, n, largura){
+  const page = await pdf.getPage(n);
+  const base = page.getViewport({scale:1});
+  const escala = Math.min(2.2, largura / base.width);
+  const vp = page.getViewport({scale:escala});
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  await page.render({canvasContext:cv.getContext("2d"), viewport:vp}).promise;
+  const b64 = cv.toDataURL("image/jpeg", 0.82).split(",")[1];
+  cv.width = cv.height = 0;
+  return b64;
+}
+
+const INSTRUCAO = `Estas são páginas de um "Estudo Numerológico Pessoal" (mapa numerológico cabalístico).
+Leia SOMENTE o que estiver visivelmente escrito nestas páginas.
+
+Responda apenas com um objeto JSON válido, sem markdown, sem crases, sem comentários.
+Omita qualquer campo que não apareça nestas páginas. NUNCA invente, complete ou deduza
+um número que você não conseguiu ler com clareza — se estiver ilegível, omita o campo.
+
+Schema:
+{
+ "nome": "NOME COMO ESTÁ NO MAPA",
+ "nascimento": "DD/MM/AAAA",
+ "diasFavoraveis": [0,0],
+ "mesesPessoais": [{"mes":"NOME DO MÊS","ano":0,"numero":0,"tipo":null,"corte":null}],
+ "anosPessoais": [{"inicio":"DD/MM/AAAA","fim":"DD/MM/AAAA","numero":0,"titulo":"título do ano"}],
+ "diasPessoais": [{"numero":0,"texto":"texto integral e literal daquele Dia Pessoal"}],
+ "cores": ["cor","cor"],
+ "anjo": {"nome":"","horario":""},
+ "assinatura": {"letras":"","arcano":0},
+ "arcanoNome": 0,
+ "arcanos": [{"numero":0,"titulo":"nome do arcano","texto":"texto do arcano"}]
+}
+
+Regras:
+- Em "mesesPessoais", quando a página trouxer "Até dia X" use "tipo":"ate" e "corte":X;
+  quando trouxer "Após dia X" use "tipo":"apos" e "corte":X. Senão deixe os dois null.
+- Em "diasPessoais", copie o texto exatamente como está escrito, sem resumir.
+- "arcanoNome" é o número do Arcano que rege o NOME da pessoa.
+- Se nenhuma dessas informações aparecer, responda {}.`;
+
+async function lerPagina(pdf, paginas){
+  const imgs = [];
+  for(const n of paginas) imgs.push(await paginaEmImagem(pdf, n, 1100));
+
+  const conteudo = imgs.map(b64 => ({
+    type:"image",
+    source:{type:"base64", media_type:"image/jpeg", data:b64}
+  }));
+  conteudo.push({type:"text", text:INSTRUCAO});
+
+  const r = await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      model:"claude-sonnet-4-6",
+      max_tokens:1000,
+      messages:[{role:"user", content:conteudo}]
+    })
+  });
+  if(r.status === 401 || r.status === 403)
+    throw new Error("SEM_ACESSO");
+  if(!r.ok) throw new Error("A leitura falhou (HTTP "+r.status+").");
+  const d = await r.json();
+  const bruto = (d.content||[]).filter(i=>i.type==="text").map(i=>i.text).join("");
+  const limpo = bruto.replace(/```json|```/g,"").trim();
+  const ini = limpo.indexOf("{"), fim = limpo.lastIndexOf("}");
+  if(ini < 0 || fim < ini) return {};
+  try{ return JSON.parse(limpo.slice(ini, fim+1)); }catch(e){ return {}; }
+}
+
+async function lerComIA(pdf, total){
+  /* 2 páginas por vez, 3 leituras em paralelo */
+  const lotes = [];
+  for(let i=1;i<=total;i+=2) lotes.push([i, i+1].filter(n=>n<=total));
+
+  const juntos = {mesesPessoais:[], anosPessoais:[], diasPessoais:[],
+                  diasFavoraveis:[], cores:[], arcanos:[]};
+  let feitos = 0, falhas = 0;
+
+  const fila = lotes.slice();
+  let semAcesso = false;
+  async function trabalhar(){
+    while(fila.length){
+      const lote = fila.shift();
+      try{
+        const j = await lerPagina(pdf, lote);
+        mesclar(juntos, j);
+      }catch(e){ falhas++; if(e.message === "SEM_ACESSO"){ semAcesso = true; fila.length = 0; } }
+      feitos++;
+      prog(0.12 + feitos/lotes.length*0.88);
+      setStatus(`Lendo o mapa… ${Math.round(feitos/lotes.length*100)}%`);
+    }
+  }
+  await Promise.all([trabalhar(), trabalhar(), trabalhar()]);
+
+  if(semAcesso)
+    throw new Error("A leitura por IA não está ligada nesta hospedagem. "
+      + "Veja o README: é preciso publicar a chave da API em uma função no servidor.");
+  if(falhas === lotes.length)
+    throw new Error("Não consegui ler as páginas. Verifique a conexão e tente de novo.");
+  juntos._falhas = falhas;
+  return juntos;
+}
+
+function mesclar(alvo, novo){
+  if(!novo || typeof novo !== "object") return;
+  ["nome","nascimento","anjo","assinatura","arcanoNome"].forEach(k=>{
+    if(novo[k] && !alvo[k]) alvo[k] = novo[k];
+  });
+  if(Array.isArray(novo.diasFavoraveis) && novo.diasFavoraveis.length && !alvo.diasFavoraveis.length)
+    alvo.diasFavoraveis = novo.diasFavoraveis;
+  if(Array.isArray(novo.cores) && novo.cores.length && !alvo.cores.length)
+    alvo.cores = novo.cores;
+  ["mesesPessoais","anosPessoais","diasPessoais","arcanos"].forEach(k=>{
+    if(Array.isArray(novo[k])) alvo[k] = alvo[k].concat(novo[k].filter(Boolean));
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. INTERPRETAÇÃO DO MAPA                                            */
+/* ------------------------------------------------------------------ */
+
+/* Tira acentos preservando o tamanho, para os índices continuarem batendo
+   com o texto original. O OCR erra acentos o tempo todo. */
+function semAcento(s){
+  return Array.from(s).map(ch=>{
+    const d = ch.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    return d.length === 1 ? d : ch;
+  }).join("");
+}
+
+function interpretar(bruto){
+  const orig = bruto.replace(/\u00A0/g," ").replace(/[ \t]+/g," ");
+  const linhas = semAcento(orig);                 // com quebras de linha
+  const flat   = linhas.replace(/\s+/g," ");      // tudo em uma linha
+  const flatO  = orig.replace(/\s+/g," ");        // idem, com acentos
+  const m = {aviso:[]};
+
+  /* ---- nome e nascimento ---- */
+  let x = flat.match(/Nome\s*:\s*([A-Z][A-Z\s'.-]{2,60}?)\s*(?:Data de nascimento|Motivacao)/i);
+  m.nome = x ? flatO.slice(x.index + x[0].indexOf(x[1]), x.index + x[0].indexOf(x[1]) + x[1].length).trim() : "";
+
+  x = flat.match(/Data de nascimento\s*:?\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})/i);
+  m.nasc = x ? {d:+x[1], m:+x[2], a:+x[3]} : null;
+
+  /* ---- dias favoráveis ---- */
+  x = flat.match(/dias\s+favor.{0,3}veis\s+de\s+cada\s+m.s\s+s.o\s*:?\s*([\d,\s e]{4,60}?)\s*\./i);
+  m.favoraveis = x ? [...new Set(x[1].split(/[^\d]+/).map(Number).filter(n=>n>=1&&n<=31))]
+                   .sort((a,b)=>a-b) : [];
+  if(!m.favoraveis.length) m.aviso.push("Não consegui ler a lista de dias favoráveis.");
+
+  /* ---- meses pessoais (inclui meses partidos: "Até dia" / "Após dia") ---- */
+  m.meses = [];
+  const reMes = new RegExp(
+    "\\b(" + MESES.join("|") + ")\\s*\\/\\s*(\\d{4})" +
+    "(?:\\s*(At.|Ap.s)\\s*(?:o\\s*)?dia\\s*(\\d{1,2})\\s*\\/\\s*\\d{1,2}\\s*\\/\\s*\\d{4})?" +
+    "\\s+(\\d{1,2})(?![\\d\\/])", "gi");
+  let g;
+  while((g = reMes.exec(flat)) !== null){
+    const tipo = g[3] ? (/^at/i.test(g[3]) ? "ate" : "apos") : null;
+    m.meses.push({ano:+g[2], mes:MESES.indexOf(g[1].toUpperCase()),
+                  num:+g[5], corte:g[4]?+g[4]:null, tipo});
+  }
+  /* remove repetições da mesma faixa */
+  const vistos = new Set();
+  m.meses = m.meses.filter(v=>{
+    const k = v.ano+"|"+v.mes+"|"+(v.tipo||"")+"|"+v.num;
+    if(vistos.has(k)) return false; vistos.add(k); return true;
+  });
+  if(!m.meses.length) m.aviso.push("Não consegui ler a lista de meses pessoais.");
+
+  /* ---- ano pessoal (número pode falhar no OCR; título é o que importa) ---- */
+  m.anos = [];
+  const reAno = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s*[-–—]\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*\n+\s*(\d{1,2}|[a-zA-Z])?\s*([^\n]{3,48})/g;
+  const origLinhas = orig;
+  while((g = reAno.exec(origLinhas)) !== null){
+    const num = /^\d+$/.test(g[7]||"") ? +g[7] : null;
+    let titulo = (g[8]||"").trim().replace(/\s+/g," ");
+    if(/^Este /i.test(titulo)) titulo = "";
+    m.anos.push({ini:new Date(+g[3], +g[2]-1, +g[1]),
+                 fim:new Date(+g[6], +g[5]-1, +g[4]), num, titulo});
+  }
+
+  /* ---- textos completos de Dia Pessoal ---- */
+  m.textoDia = {};
+  const reDia = /Dia Pessoal\s+(\d{1,2})\s+([\s\S]*?)(?=Dia Pessoal\s+\d|Dias favor|Harmonia|N.meros harm|$)/g;
+  while((g = reDia.exec(linhas)) !== null){
+    const n = +g[1];
+    if(![1,2,3,4,5,6,7,8,9,11,22].includes(n)) continue;
+    const ini = g.index + g[0].indexOf(g[2]);
+    const corpo = orig.slice(ini, ini + g[2].length).replace(/\s+/g," ").trim();
+    if(corpo.length > 60 && !m.textoDia[n]) m.textoDia[n] = corpo;
+  }
+  const faltam = [1,2,3,4,5,6,7,8,9,11,22].filter(n=>!m.textoDia[n]);
+  if(faltam.length) m.aviso.push("Não li o texto completo dos Dias Pessoais "+faltam.join(", ")+".");
+
+  /* ---- cores favoráveis ----
+     Vêm em linhas curtas, uma por cor. Paro na primeira frase longa. */
+  m.cores = [];
+  x = linhas.match(/Cores\s+Favor.{0,3}veis/i);
+  if(x){
+    const ini = x.index + x[0].length;
+    const PROXIMA = /^(Destino|Miss.o|Seu anjo|Li..es|D.vidas|Tend.ncias|Resposta|Ciclos|Desafios|Momentos|N.mero|Ano pessoal|M.s pessoal|Dia pessoal|Harmonia|Relacionamentos|Tri.ngulo|Nome Social|Assinatura|Conclus.o|Sum.rio|Arcanos|Categoria)/i;
+    const RODAPE  = /gua\s*pro\s*vinho|^da\s|^\W+$/i;
+    for(const cru of orig.slice(ini, ini + 240).split(/\n+/)){
+      const s = cru.trim();
+      if(!s) continue;
+      if(RODAPE.test(s)) break;          // rodapé marca o fim da página
+      if(PROXIMA.test(semAcento(s))) break;
+      const palavras = s.split(/\s+/).length;
+      if(palavras > 4 || s.length > 34) break;          // já é texto corrido
+      if(!/[A-Za-zÀ-ú]{3}/.test(s) || /^\d/.test(s)) continue;
+      m.cores.push(s);
+      if(m.cores.length === 4) break;
+    }
+  }
+
+  /* ---- anjo ---- */
+  x = flat.match(/Hor.{0,3}rio\s+indicado\s+para\s+preces\s*:?\s*([0-9hHmin\s:asà\-]{5,28}?)\s*Salmo/i);
+  m.anjoHora = x ? flatO.slice(x.index + x[0].indexOf(x[1]),
+                               x.index + x[0].indexOf(x[1]) + x[1].length).trim() : "";
+  x = flat.match(/\b([A-Z][a-z]{3,15})\s+Deve ser invocado/);
+  m.anjo = x ? x[1] : "";
+
+  /* ---- arcanos ---- */
+  x = flat.match(/assinatura\s+.\s*regida pelo Arcano\s*(\d{1,2})/i);
+  m.arcanoAssinatura = x ? +x[1] : null;
+  x = flat.match(/nome\s+.\s*regido pelo Arcano\s*(\d{1,2})/i);
+  m.arcanoNome = x ? +x[1] : null;
+
+  m.arcanos = {};
+  [m.arcanoNome, m.arcanoAssinatura].filter(Boolean).forEach(n=>{
+    const re = new RegExp("Arcano\\s+"+n+"\\s*\\n+\\s*([A-ZÀ-Ú][A-ZÀ-Úa-zà-ú\\s]{2,42}?)\\s*\\n+([\\s\\S]{60,900}?)(?=\\n\\s*Arcano\\s+\\d|$)");
+    const r = orig.match(re);
+    if(r) m.arcanos[n] = {titulo:r[1].trim(),
+                          texto:r[2].replace(/\s+/g," ").trim().slice(0,430)};
+  });
+
+  return m;
+}
+
+
+/* Converte o que a IA leu para o mesmo formato do leitor de texto */
+function daIA(d){
+  const m = {aviso:[], meses:[], anos:[], textoDia:{}, cores:[], arcanos:{}};
+  m.nome = (d.nome||"").trim();
+
+  let x = (d.nascimento||"").match(/(\d{1,2})\D(\d{1,2})\D(\d{4})/);
+  m.nasc = x ? {d:+x[1], m:+x[2], a:+x[3]} : null;
+
+  m.favoraveis = [...new Set((d.diasFavoraveis||[]).map(Number)
+    .filter(n=>n>=1&&n<=31))].sort((a,b)=>a-b);
+  if(!m.favoraveis.length) m.aviso.push("Não consegui ler a lista de dias favoráveis.");
+
+  const chaves = new Set();
+  (d.mesesPessoais||[]).forEach(v=>{
+    const ix = MESES.indexOf(semAcento(String(v.mes||"")).toUpperCase().trim());
+    const num = Number(v.numero);
+    if(ix < 0 || !(num>=1&&num<=22)) return;
+    const tipo = v.tipo==="ate"||v.tipo==="apos" ? v.tipo : null;
+    const k = v.ano+"|"+ix+"|"+(tipo||"")+"|"+num;
+    if(chaves.has(k)) return; chaves.add(k);
+    m.meses.push({ano:+v.ano, mes:ix, num, corte:v.corte?+v.corte:null, tipo});
+  });
+  if(!m.meses.length) m.aviso.push("Não consegui ler a lista de meses pessoais.");
+
+  const jaAno = new Set();
+  (d.anosPessoais||[]).forEach(v=>{
+    const a = String(v.inicio||"").match(/(\d{1,2})\D(\d{1,2})\D(\d{4})/);
+    const b = String(v.fim||"").match(/(\d{1,2})\D(\d{1,2})\D(\d{4})/);
+    if(!a || !b || jaAno.has(v.inicio)) return; jaAno.add(v.inicio);
+    m.anos.push({ini:new Date(+a[3],+a[2]-1,+a[1]), fim:new Date(+b[3],+b[2]-1,+b[1]),
+                 num:Number(v.numero)||null, titulo:(v.titulo||"").trim()});
+  });
+
+  (d.diasPessoais||[]).forEach(v=>{
+    const n = Number(v.numero), t = (v.texto||"").replace(/\s+/g," ").trim();
+    if([1,2,3,4,5,6,7,8,9,11,22].includes(n) && t.length>50 && !m.textoDia[n])
+      m.textoDia[n] = t;
+  });
+  const faltam = [1,2,3,4,5,6,7,8,9,11,22].filter(n=>!m.textoDia[n]);
+  if(faltam.length) m.aviso.push("Não li o texto dos Dias Pessoais "+faltam.join(", ")+".");
+
+  m.cores = (d.cores||[]).map(s=>String(s).trim()).filter(s=>s.length>2).slice(0,6);
+  m.anjo = d.anjo && d.anjo.nome ? String(d.anjo.nome).trim() : "";
+  m.anjoHora = d.anjo && d.anjo.horario ? String(d.anjo.horario).trim() : "";
+  m.arcanoNome = Number(d.arcanoNome) || null;
+  m.arcanoAssinatura = d.assinatura && Number(d.assinatura.arcano) || null;
+  m.assinaturaLetras = d.assinatura && d.assinatura.letras ? String(d.assinatura.letras).trim() : "";
+
+  m.arcanos = {};
+  (d.arcanos||[]).forEach(v=>{
+    const n = Number(v.numero);
+    if(n && !m.arcanos[n] && v.texto)
+      m.arcanos[n] = {titulo:(v.titulo||"").trim(),
+                      texto:String(v.texto).replace(/\s+/g," ").trim().slice(0,430)};
+  });
+  return m;
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. CÁLCULO DO DIA PESSOAL (única conta — fórmula do próprio mapa)    */
+/*    Mês Pessoal + Dia Vigente, reduzido, exceto 11 e 22.             */
+/* ------------------------------------------------------------------ */
+function somaDigitos(n){ return String(n).split("").reduce((a,b)=>a+ +b,0); }
+function diaPessoal(mesPessoal, diaDoMes){
+  let s = somaDigitos(mesPessoal) + somaDigitos(diaDoMes);
+  while(s > 9 && s !== 11 && s !== 22) s = somaDigitos(s);
+  return s;
+}
+function mesPessoalDe(data){
+  const cand = MAPA.meses.filter(x => x.ano===data.getFullYear() && x.mes===data.getMonth());
+  if(!cand.length) return null;
+  if(cand.length === 1) return cand[0].num;
+  const dia = data.getDate();
+  const ate  = cand.find(c=>c.tipo==="ate");
+  const apos = cand.find(c=>c.tipo==="apos");
+  if(ate && dia <= ate.corte) return ate.num;
+  if(apos) return apos.num;
+  return cand[0].num;
+}
+function anoPessoalDe(data){
+  return (MAPA.anos||[]).find(a => data >= a.ini && data <= a.fim) || null;
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. LEITURA EM LINGUAGEM DE GENTE                                    */
+/* ------------------------------------------------------------------ */
+function leituraDoDia(dp, fav){
+  const a = AREA[dp]; const r = RESUMO[dp];
+  const abre = fav
+    ? `Dia favorável no seu mapa, com a vibração de ${a.n.toLowerCase()}.`
+    : `Dia de ${a.n.toLowerCase()}.`;
+  const meio = r.f.charAt(0).toLowerCase() + r.f.slice(1);
+  const fecho = fav
+    ? " Por ser um dos seus dias favoráveis, é uma boa data para marcar compromissos importantes: entrevistas, assinaturas de contrato, reuniões e decisões financeiras."
+    : " Não é uma das datas que o seu mapa destaca para compromissos importantes — se puder escolher, deixe assinaturas e decisões de peso para um dia favorável.";
+  return abre + " Bom para " + meio + fecho;
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. MONTAGEM DO CALENDÁRIO                                           */
+/* ------------------------------------------------------------------ */
+function montarDias(){
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  /* Último dia coberto pelos meses pessoais do mapa */
+  let ultimo = null;
+  MAPA.meses.forEach(x=>{
+    const fim = new Date(x.ano, x.mes+1, 0);
+    if(!ultimo || fim > ultimo) ultimo = fim;
+  });
+  if(!ultimo) return [];
+  /* Teto de 12 meses, mesmo que o mapa alcance mais longe */
+  const teto = new Date(hoje.getFullYear(), hoje.getMonth()+12, 0);
+  if(ultimo > teto) ultimo = teto;
+
+  const out = [];
+  for(let d = new Date(hoje); d <= ultimo; d.setDate(d.getDate()+1)){
+    const mp = mesPessoalDe(d);
+    if(mp == null) continue;
+    const dp  = diaPessoal(mp, d.getDate());
+    const fav = MAPA.favoraveis.includes(d.getDate());
+    out.push({data:new Date(d), mp, dp, fav});
+  }
+  return out;
+}
+
+function render(){
+  /* --- perfil --- */
+  $("pNome").textContent = MAPA.nome || "Seu mapa";
+  const pills = [];
+  if(MAPA.nasc) pills.push(`Nascimento <b>${p2(MAPA.nasc.d)}/${p2(MAPA.nasc.m)}/${MAPA.nasc.a}</b>`);
+  if(MAPA.favoraveis.length) pills.push(`Dias favoráveis <b>${MAPA.favoraveis.join(", ")}</b>`);
+  const ap = anoPessoalDe(new Date());
+  if(ap) pills.push(`Ano pessoal <b>${ap.num}</b> · ${ap.titulo}`);
+  if(MAPA.anjo) pills.push(`Anjo <b>${MAPA.anjo}</b>`);
+  if(MAPA.cores.length) pills.push(`Cores <b>${MAPA.cores.join(", ")}</b>`);
+  $("pPills").innerHTML = pills.map(s=>`<span class="pill">${s}</span>`).join("");
+
+  let blocos = "";
+  if(MAPA.arcanoNome && MAPA.arcanos[MAPA.arcanoNome]){
+    const a = MAPA.arcanos[MAPA.arcanoNome];
+    blocos += `<div class="bloco"><h3>Arcano ${MAPA.arcanoNome} — ${a.titulo}</h3>
+      <p>Rege o seu nome. ${a.texto}</p></div>`;
+  }
+  if(MAPA.arcanoAssinatura && MAPA.arcanos[MAPA.arcanoAssinatura]){
+    const a = MAPA.arcanos[MAPA.arcanoAssinatura];
+    blocos += `<div class="bloco"><h3>Arcano ${MAPA.arcanoAssinatura} — ${a.titulo}</h3>
+      <p>Rege a sua assinatura. ${a.texto}</p></div>`;
+  }
+  blocos += `<div class="bloco"><h3>Sua assinatura</h3>
+    <p>O mapa pede assinar uma folha inteira por dia, por pelo menos 21 dias, até ter firmeza na nova
+    assinatura. Deixei um lembrete semanal no calendário para você não perder o fio.</p></div>`;
+  $("pBlocos").innerHTML = blocos;
+  $("perfil").style.display = "block";
+
+  /* --- calendário --- */
+  DIAS = montarDias();
+  if(!DIAS.length){
+    setErro("Li o mapa, mas não encontrei meses pessoais com datas para montar o calendário.");
+    return;
+  }
+  const ini = DIAS[0].data, fim = DIAS[DIAS.length-1].data;
+  $("calTit").textContent =
+    `De ${MESES_CURTO[ini.getMonth()]}/${ini.getFullYear()} a ${MESES_CURTO[fim.getMonth()]}/${fim.getFullYear()}`;
+
+  const porMes = {};
+  DIAS.forEach(x=>{
+    const k = x.data.getFullYear()+"-"+x.data.getMonth();
+    (porMes[k] = porMes[k] || []).push(x);
+  });
+
+  const hojeStr = chave(new Date());
+  let html = "";
+  Object.values(porMes).forEach(lista=>{
+    const d0 = lista[0].data;
+    const mps = [...new Set(lista.map(x=>x.mp))];
+    html += `<div class="mes"><div class="mes-cab">
+      <h3>${MESES_PT[d0.getMonth()]} de ${d0.getFullYear()}</h3>
+      <span class="mp">mês pessoal <b>${mps.join(" e ")}</b></span></div><div class="dias">`;
+    html += DOW.map(d=>`<div class="dow">${d}</div>`).join("");
+    const vazios = new Date(d0.getFullYear(), d0.getMonth(), 1).getDay();
+    for(let i=0;i<vazios;i++) html += `<div class="dia vazio"></div>`;
+    for(let i=1;i<lista[0].data.getDate();i++) html += `<div class="dia vazio"></div>`;
+    lista.forEach(x=>{
+      html += `<div class="dia${x.fav?" fav":""}${chave(x.data)===hojeStr?" hoje":""}"
+        data-k="${chave(x.data)}">
+        <span class="n">${x.data.getDate()}</span>
+        <span class="dp" style="color:${AREA[x.dp].c}">${x.dp}</span></div>`;
+    });
+    html += `</div></div>`;
+  });
+  $("meses").innerHTML = html;
+  $("cal").style.display = "block";
+
+  document.querySelectorAll(".dia[data-k]").forEach(el=>{
+    el.addEventListener("click", ()=>abrirDia(el.dataset.k));
+  });
+}
+
+const p2 = n => String(n).padStart(2,"0");
+const chave = d => `${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`;
+
+function abrirDia(k){
+  const x = DIAS.find(d=>chave(d.data)===k); if(!x) return;
+  const a = AREA[x.dp], r = RESUMO[x.dp];
+  $("pxData").textContent =
+    `${DOW[x.data.getDay()]}, ${x.data.getDate()} de ${MESES_PT[x.data.getMonth()]}`;
+  $("pxTit").textContent = `Dia Pessoal ${x.dp}`;
+  const tag = $("pxTag");
+  tag.textContent = x.fav ? a.n + " · dia favorável" : a.n;
+  tag.style.background = a.c;
+  $("pxLeitura").textContent = leituraDoDia(x.dp, x.fav);
+  $("pxFazer").textContent = MAPA.textoDia[x.dp] || r.f;
+  $("pxEvitarBox").classList.toggle("hide", !r.e);
+  $("pxEvitar").textContent = r.e;
+  $("painel").classList.add("on");
+}
+$("pxFechar").onclick = ()=>$("painel").classList.remove("on");
+$("painel").onclick = e => { if(e.target.id==="painel") $("painel").classList.remove("on"); };
+
+/* ------------------------------------------------------------------ */
+/* 6. EXPORTAÇÃO PARA O CALENDÁRIO DO TELEFONE                         */
+/* ------------------------------------------------------------------ */
+function ics(soFavoraveis){
+  const L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Mapa Vivo//PT-BR","CALSCALE:GREGORIAN"];
+  const esc = s => String(s).replace(/[\\;,]/g,m=>"\\"+m).replace(/\n/g,"\\n");
+  const stamp = new Date().toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
+  let uid = 0;
+  const add = (k, titulo, desc, alarme) => {
+    const dep = new Date(+k.slice(0,4), +k.slice(4,6)-1, +k.slice(6,8)+1);
+    L.push("BEGIN:VEVENT",
+      "UID:mapavivo-"+(++uid)+"-"+k+"@mapavivo",
+      "DTSTAMP:"+stamp, "DTSTART;VALUE=DATE:"+k,
+      "DTEND;VALUE=DATE:"+chave(dep),
+      "SUMMARY:"+esc(titulo), "DESCRIPTION:"+esc(desc), "TRANSP:TRANSPARENT");
+    if(alarme) L.push("BEGIN:VALARM","TRIGGER:-PT9H","ACTION:DISPLAY",
+      "DESCRIPTION:"+esc(titulo),"END:VALARM");
+    L.push("END:VEVENT");
+  };
+
+  DIAS.forEach(x=>{
+    if(soFavoraveis && !x.fav) return;
+    const a = AREA[x.dp], r = RESUMO[x.dp];
+    const titulo = (x.fav?"★ ":"") + `Dia ${x.dp} · ${a.n}`;
+    let desc = leituraDoDia(x.dp, x.fav);
+    if(r.e) desc += "\n\nO mapa pede evitar: " + r.e;
+    add(chave(x.data), titulo, desc, x.fav);
+  });
+
+  if(!soFavoraveis){
+    /* Lembretes semanais — toda segunda-feira do período */
+    const semanal = [];
+    for(const x of DIAS) if(x.data.getDay()===1) semanal.push(x.data);
+    semanal.forEach((d,i)=>{
+      const k = chave(d);
+      if(MAPA.cores.length)
+        add(k, "Suas cores da semana", "Cores favoráveis do seu mapa: " + MAPA.cores.join(", ") + ".");
+      add(k, "Sua assinatura", "Lembre-se de usar a assinatura indicada no seu mapa"
+        + (MAPA.arcanoAssinatura ? " (regida pelo Arcano "+MAPA.arcanoAssinatura+")" : "") + ".");
+      if(MAPA.anjo)
+        add(k, "Prece a "+MAPA.anjo, "Seu anjo é "+MAPA.anjo
+          + (MAPA.anjoHora ? ". Horário indicado para preces: "+MAPA.anjoHora+"." : "."));
+    });
+    /* Início de cada mês pessoal e do ano pessoal */
+    const vistos = new Set();
+    DIAS.forEach(x=>{
+      const k = x.data.getFullYear()+"-"+x.data.getMonth()+"-"+x.mp;
+      if(vistos.has(k)) return; vistos.add(k);
+      add(chave(x.data), "Mês pessoal "+x.mp,
+        "Começa um período de mês pessoal "+x.mp+" no seu mapa.");
+    });
+    (MAPA.anos||[]).forEach(a=>{
+      if(a.ini >= DIAS[0].data && a.ini <= DIAS[DIAS.length-1].data)
+        add(chave(a.ini), "Ano pessoal "+a.num+" · "+a.titulo,
+          "Começa o seu ano pessoal "+a.num+": "+a.titulo+".");
+    });
+  }
+
+  L.push("END:VCALENDAR");
+
+  /* O padrão iCalendar limita a linha a 75 octetos. Dobro respeitando UTF-8,
+     senão alguns calendários recusam o arquivo. */
+  const dobrar = linha => {
+    const enc = new TextEncoder(), dec = new TextDecoder();
+    let bytes = enc.encode(linha);
+    if(bytes.length <= 73) return linha;
+    const partes = [];
+    let ini = 0;
+    while(ini < bytes.length){
+      let fim = Math.min(ini + (partes.length ? 72 : 73), bytes.length);
+      while(fim > ini && fim < bytes.length && (bytes[fim] & 0xC0) === 0x80) fim--;
+      partes.push((partes.length ? " " : "") + dec.decode(bytes.slice(ini, fim)));
+      ini = fim;
+    }
+    return partes.join("\r\n");
+  };
+
+  const nome = (MAPA.nome||"mapa").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]+/g,"-").replace(/^-|-$/g,"");
+  const blob = new Blob([L.map(dobrar).join("\r\n")], {type:"text/calendar;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "mapa-vivo-" + (soFavoraveis?"favoraveis-":"") + (nome||"calendario") + ".ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. FLUXO DA TELA                                                    */
+/* ------------------------------------------------------------------ */
+$("drop").onclick = ()=>$("file").click();
+$("drop").onkeydown = e => { if(e.key==="Enter"||e.key===" ") $("file").click(); };
+["dragover","dragenter"].forEach(ev=>$("drop").addEventListener(ev, e=>{
+  e.preventDefault(); $("drop").classList.add("on"); }));
+["dragleave","drop"].forEach(ev=>$("drop").addEventListener(ev, e=>{
+  e.preventDefault(); $("drop").classList.remove("on"); }));
+$("drop").addEventListener("drop", e=>{
+  const f = e.dataTransfer.files[0]; if(f) processar(f); });
+$("file").onchange = e => { const f = e.target.files[0]; if(f) processar(f); };
+
+async function processar(file){
+  if(file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)){
+    setErro("Envie o mapa em PDF."); return;
+  }
+  try{
+    const r = await lerPDF(file);
+    MAPA = r.tipo === "texto" ? interpretar(r.texto) : daIA(r.dados);
+    if(r.tipo === "ia" && r.dados._falhas)
+      MAPA.aviso.push(r.dados._falhas + " trecho(s) do mapa não puderam ser lidos.");
+    prog(null); setStatus("");
+
+    if(!MAPA.meses.length && !MAPA.favoraveis.length){
+      setErro("Não reconheci este arquivo como um Estudo Numerológico Pessoal. "
+            + "Confira se enviou o mapa completo em PDF.");
+      return;
+    }
+    $("iNome").value  = MAPA.nome;
+    $("iNasc").value  = MAPA.nasc ? `${p2(MAPA.nasc.d)}/${p2(MAPA.nasc.m)}/${MAPA.nasc.a}` : "";
+    $("iFav").value   = MAPA.favoraveis.join(", ");
+    /* Meses que o mapa cobre mas cuja leitura falhou: entram em branco,
+       para a pessoa copiar o número do próprio PDF. Nada é adivinhado. */
+    const lidos = MAPA.meses.slice().sort((a,b)=>(a.ano-b.ano)||(a.mes-b.mes));
+    const linhasMes = [], vazios = [];
+    if(lidos.length){
+      const fim = new Date(lidos[lidos.length-1].ano, lidos[lidos.length-1].mes, 1);
+      const cur = new Date(lidos[0].ano, lidos[0].mes, 1);
+      while(cur <= fim){
+        const doMes = lidos.filter(x=>x.ano===cur.getFullYear() && x.mes===cur.getMonth());
+        if(doMes.length){
+          doMes.forEach(x=>{
+            const corte = x.tipo==="ate" ? ` (até dia ${x.corte})`
+                        : x.tipo==="apos" ? ` (após dia ${x.corte})` : "";
+            linhasMes.push(`${MESES[x.mes]}/${x.ano}${corte} = ${x.num}`);
+          });
+        }else{
+          linhasMes.push(`${MESES[cur.getMonth()]}/${cur.getFullYear()} = `);
+          vazios.push(`${MESES_PT[cur.getMonth()]}/${cur.getFullYear()}`);
+        }
+        cur.setMonth(cur.getMonth()+1);
+      }
+    }
+    $("iMeses").value = linhasMes.join("\n");
+    if(vazios.length)
+      MAPA.aviso.push("Não consegui ler o número de " + vazios.join(" e ")
+        + ". Copie do seu PDF, na página “Mês pessoal”.");
+
+    $("avisoConf").textContent = MAPA.aviso.length
+      ? MAPA.aviso.join(" ") + " Confira os campos acima e corrija se precisar."
+      : `Li ${MAPA.meses.length} meses pessoais e ${MAPA.favoraveis.length} dias favoráveis. `
+        + "Se bater com o seu PDF, é só gerar.";
+    $("conf").style.display = "block";
+    $("conf").scrollIntoView({behavior:"smooth", block:"start"});
+  }catch(err){
+    prog(null); setStatus("");
+    setErro("Não consegui ler este arquivo. " + (err.message||""));
+  }
+}
+
+$("btnOutro").onclick = ()=>{
+  $("conf").style.display="none"; $("perfil").style.display="none";
+  $("cal").style.display="none"; $("file").value=""; setErro("");
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+
+$("btnGerar").onclick = ()=>{
+  MAPA.nome = $("iNome").value.trim();
+  const n = $("iNasc").value.match(/(\d{1,2})\D(\d{1,2})\D(\d{4})/);
+  if(n) MAPA.nasc = {d:+n[1], m:+n[2], a:+n[3]};
+  MAPA.favoraveis = $("iFav").value.split(/[^\d]+/).map(Number).filter(x=>x>=1&&x<=31);
+
+  const meses = [];
+  $("iMeses").value.split("\n").forEach(l=>{
+    const g = l.match(new RegExp("("+MESES.join("|")+")\\s*\\/\\s*(\\d{4})"
+      +"(?:\\s*\\((até|após|apos)\\s*dia\\s*(\\d{1,2})\\))?\\s*=\\s*(\\d{1,2})","i"));
+    if(g) meses.push({ano:+g[2], mes:MESES.indexOf(g[1].toUpperCase()), num:+g[5],
+      corte:g[4]?+g[4]:null, tipo:g[3]?(g[3].toLowerCase().startsWith("at")?"ate":"apos"):null});
+  });
+  if(meses.length) MAPA.meses = meses;
+
+  if(!MAPA.meses.length){ setErro("Preciso de pelo menos um mês pessoal para montar o calendário."); return; }
+  setErro("");
+  render();
+  $("cal").scrollIntoView({behavior:"smooth", block:"start"});
+};
+
+$("btnIcs").onclick = ()=>ics(false);
+$("btnFav").onclick = ()=>ics(true);
+</script>
+</body>
+</html>
